@@ -13,7 +13,7 @@
 
     <groupId>com.gately</groupId>
     <artifactId>gately-api</artifactId>
-    <version>0.3.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>Gately API</name>
     <description>Plataforma de gestão de eventos e check-in com QR Code</description>
 
@@ -138,6 +138,7 @@
     </dependencies>
 
     <build>
+        <finalName>gately-api</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
