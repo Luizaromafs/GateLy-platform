@@ -7,6 +7,7 @@ import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Rectangle;
@@ -39,13 +40,13 @@ public class CertificateService {
 
             drawBorder(writer, document.getPageSize());
 
-            Font brandFont = new Font(Font.HELVETICA, 14, Font.BOLD, new Color(79, 70, 229));
-            Font titleFont = new Font(Font.HELVETICA, 30, Font.BOLD, new Color(15, 23, 42));
-            Font subtitleFont = new Font(Font.HELVETICA, 14, Font.NORMAL, new Color(71, 85, 105));
-            Font participantFont = new Font(Font.HELVETICA, 26, Font.BOLD, new Color(30, 41, 59));
-            Font bodyFont = new Font(Font.HELVETICA, 14, Font.NORMAL, new Color(51, 65, 85));
-            Font eventFont = new Font(Font.HELVETICA, 18, Font.BOLD, new Color(79, 70, 229));
-            Font footerFont = new Font(Font.HELVETICA, 10, Font.NORMAL, new Color(100, 116, 139));
+            Font brandFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14f, new Color(79, 70, 229));
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 30f, new Color(15, 23, 42));
+            Font subtitleFont = FontFactory.getFont(FontFactory.HELVETICA, 14f, new Color(71, 85, 105));
+            Font participantFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 26f, new Color(30, 41, 59));
+            Font bodyFont = FontFactory.getFont(FontFactory.HELVETICA, 14f, new Color(51, 65, 85));
+            Font eventFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18f, new Color(79, 70, 229));
+            Font footerFont = FontFactory.getFont(FontFactory.HELVETICA, 10f, new Color(100, 116, 139));
 
             Paragraph brand = new Paragraph("GATELY  •  CERTIFICADO DIGITAL", brandFont);
             brand.setAlignment(Element.ALIGN_CENTER);
