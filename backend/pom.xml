@@ -13,7 +13,7 @@
 
     <groupId>com.gately</groupId>
     <artifactId>gately-api</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <name>Gately API</name>
     <description>Plataforma de gestão de eventos e check-in com QR Code</description>
 
@@ -21,6 +21,8 @@
         <java.version>21</java.version>
         <jjwt.version>0.12.7</jjwt.version>
         <springdoc.version>2.8.17</springdoc.version>
+        <zxing.version>3.5.4</zxing.version>
+        <openpdf.version>2.4.1</openpdf.version>
     </properties>
 
     <dependencies>
@@ -78,6 +80,25 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- QR Code (Google ZXing) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+
+        <!-- PDF Certificates (OpenPDF - pure Java) -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
         </dependency>
 
         <!-- OpenAPI / Swagger UI -->
