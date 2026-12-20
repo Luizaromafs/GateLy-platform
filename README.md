@@ -17,7 +17,7 @@ Plataforma full-stack para organizadores, participantes e equipes de portaria (`
 - [x] **Fase 1 — Fundação do Backend:** Maven Wrapper, Docker Compose (PostgreSQL 16), Flyway `V1__init.sql`, autenticação JWT stateless, Swagger UI e testes automatizados.
 - [x] **Fase 2 — Regras de Negócio Core:** Eventos, lotes, inscrição com lock pessimista, QR Code ZXing, e-mail assíncrono, check-in, certificados PDF, métricas e staff.
 - [x] **Fase 3 — Qualidade:** Cobertura de testes das regras críticas, JaCoCo e integração com Testcontainers.
-- [ ] **Fase 4 — Frontend Angular:** Telas, guards, interceptor HTTP, dashboard Chart.js e scanner de portaria.
+- [x] **Fase 4 — Frontend Angular:** Telas, guards, interceptor HTTP, dashboard Chart.js e scanner de portaria.
 - [ ] **Fase 5 — Deploy e Portfólio:** Dockerfile multi-stage, CI/CD, Supabase + Render/Railway + Vercel e documentação final.
 
 ## Como Rodar Localmente
