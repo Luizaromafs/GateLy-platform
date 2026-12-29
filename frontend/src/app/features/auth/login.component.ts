@@ -1,7 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AlertCircle, Lock, LogIn, LucideAngularModule, Mail, QrCode } from 'lucide-angular';
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Lock,
+  LogIn,
+  LucideAngularModule,
+  Mail,
+  QrCode,
+} from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -36,6 +45,7 @@ import { ToastService } from '../../core/services/toast.service';
                 id="email"
                 type="email"
                 formControlName="email"
+                autocomplete="email"
                 placeholder="voce@exemplo.com"
                 class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
@@ -51,11 +61,20 @@ import { ToastService } from '../../core/services/toast.service';
               <lucide-icon [img]="LockIcon" [size]="17" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="password"
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
+                autocomplete="current-password"
                 placeholder="••••••••"
-                class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                class="w-full rounded-xl border border-slate-300 pl-10 pr-11 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+              >
+                <lucide-icon [img]="showPassword() ? EyeOffIcon : EyeIcon" [size]="17" />
+              </button>
             </div>
             @if (form.controls.password.touched && form.controls.password.invalid) {
               <p class="mt-1 text-xs text-rose-600">Informe sua senha.</p>
@@ -92,13 +111,16 @@ export class LoginComponent {
   readonly LockIcon = Lock;
   readonly LogInIcon = LogIn;
   readonly AlertIcon = AlertCircle;
+  readonly EyeIcon = Eye;
+  readonly EyeOffIcon = EyeOff;
 
   readonly submitting = signal(false);
+  readonly showPassword = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    password: ['', [Validators.required, Validators.maxLength(72)]],
   });
 
   onSubmit(): void {
@@ -114,8 +136,8 @@ export class LoginComponent {
       next: (res) => {
         this.submitting.set(false);
         this.toast.success(`Bem-vindo(a), ${res.user.name}!`);
-        const redirect = this.route.snapshot.queryParamMap.get('redirect');
-        const target = redirect && redirect.startsWith('/') ? redirect : this.auth.getHomeRouteForRole(res.user.role);
+        const safeRedirect = this.getSafeRedirect(this.route.snapshot.queryParamMap.get('redirect'));
+        const target = safeRedirect ?? this.auth.getHomeRouteForRole(res.user.role);
         void this.router.navigateByUrl(target);
       },
       error: (err) => {
@@ -123,5 +145,19 @@ export class LoginComponent {
         this.errorMessage.set(this.auth.extractErrorMessage(err, 'E-mail ou senha inválidos.'));
       },
     });
+  }
+
+  private getSafeRedirect(raw: string | null): string | null {
+    if (!raw) return null;
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+      return null;
+    }
+    if (raw.includes('://') || /[\r\n\t]/.test(raw)) {
+      return null;
+    }
+    if (raw.startsWith('/login') || raw.startsWith('/register')) {
+      return null;
+    }
+    return raw;
   }
 }

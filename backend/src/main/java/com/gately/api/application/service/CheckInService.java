@@ -2,6 +2,7 @@ package com.gately.api.application.service;
 
 import com.gately.api.application.dto.checkin.CheckInRequest;
 import com.gately.api.application.dto.checkin.CheckInResponse;
+import com.gately.api.domain.enums.EventStatus;
 import com.gately.api.domain.enums.RegistrationStatus;
 import com.gately.api.domain.exception.BadRequestException;
 import com.gately.api.domain.exception.ConflictException;
@@ -89,6 +90,10 @@ public class CheckInService {
                 || eventStaffRepository.existsByIdEventIdAndIdUserId(targetEvent.getId(), operatorUserId);
         if (!authorized) {
             throw new ForbiddenException("Você não está autorizado a realizar check-in neste evento.");
+        }
+
+        if (targetEvent.getStatus() == EventStatus.CANCELLED) {
+            return new CheckInOutcome.Invalid("Este evento foi cancelado e não permite check-in.", false);
         }
 
         Optional<Registration> registrationOpt = registrationRepository

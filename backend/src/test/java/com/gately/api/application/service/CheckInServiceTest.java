@@ -226,4 +226,17 @@ class CheckInServiceTest {
         ))
                 .isInstanceOf(ForbiddenException.class);
     }
+
+    @Test
+    void shouldRejectCheckInWhenEventIsCancelled() {
+        targetEvent.cancel();
+        when(eventRepository.findWithOrganizerById(targetEvent.getId())).thenReturn(Optional.of(targetEvent));
+
+        assertThatThrownBy(() -> checkInService.checkIn(
+                new CheckInRequest("GTL-valid-qr-token", targetEvent.getId()),
+                organizer.getId()
+        ))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("cancelado");
+    }
 }

@@ -193,6 +193,26 @@ class GatelyEndToEndIntegrationTest {
         assertThat(metricsRes.getBody().totalRegistrations()).isEqualTo(1L);
         assertThat(metricsRes.getBody().soldOutBatches()).isEqualTo(1L);
         assertThat(metricsRes.getBody().attendanceRate()).isEqualTo(100.0);
+
+        ResponseEntity<String> healthRes = restTemplate.getForEntity("/api/health", String.class);
+        assertThat(healthRes.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(healthRes.getBody()).contains("UP");
+
+        AuthResponse logoutUser = register("Logout Test", "logout-e2e@gately.app", "Senha123", Role.PARTICIPANT);
+        ResponseEntity<String> meBefore = restTemplate.exchange(
+                "/api/auth/me", HttpMethod.GET, withBearer(logoutUser.token(), null), String.class
+        );
+        assertThat(meBefore.getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        ResponseEntity<Void> logoutRes = restTemplate.exchange(
+                "/api/auth/logout", HttpMethod.POST, withBearer(logoutUser.token(), null), Void.class
+        );
+        assertThat(logoutRes.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        ResponseEntity<String> meAfter = restTemplate.exchange(
+                "/api/auth/me", HttpMethod.GET, withBearer(logoutUser.token(), null), String.class
+        );
+        assertThat(meAfter.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     private AuthResponse register(String name, String email, String password, Role role) {

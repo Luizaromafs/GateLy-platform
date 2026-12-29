@@ -1,6 +1,7 @@
 package com.gately.api.web.controller;
 
 import com.gately.api.application.dto.auth.AuthResponse;
+import com.gately.api.application.dto.auth.ChangePasswordRequest;
 import com.gately.api.application.dto.auth.LoginRequest;
 import com.gately.api.application.dto.auth.RegisterRequest;
 import com.gately.api.application.dto.auth.UserSummaryResponse;
@@ -81,5 +82,38 @@ public class AuthController {
     })
     public ResponseEntity<UserSummaryResponse> me() {
         return ResponseEntity.ok(authService.getProfile(SecurityUtils.currentUser().getId()));
+    }
+
+    @PostMapping("/logout")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(
+            summary = "Encerrar sessão e revogar tokens",
+            description = "Incrementa a versão de token do usuário no servidor, invalidando imediatamente todos os JWTs emitidos anteriormente."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sessão encerrada e tokens revogados com sucesso"),
+            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<Void> logout() {
+        authService.logout(SecurityUtils.currentUser().getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/change-password")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME)
+    @Operation(
+            summary = "Alterar senha",
+            description = "Valida a senha atual, aplica a política de senha forte, revoga JWTs anteriores e emite um novo token."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Senha alterada com sucesso"),
+            @ApiResponse(responseCode = "400", description = "Nova senha inválida ou igual à atual",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Senha atual incorreta ou token inválido",
+                    content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<AuthResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        return ResponseEntity.ok(authService.changePassword(SecurityUtils.currentUser().getId(), request));
     }
 }

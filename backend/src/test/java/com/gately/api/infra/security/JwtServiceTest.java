@@ -21,6 +21,7 @@ class JwtServiceTest {
         User user = new User("Ana Silva", "ana@gately.app", "hash", Role.ORGANIZER);
         UUID userId = UUID.randomUUID();
         user.setId(userId);
+        user.setTokenVersion(3L);
 
         String token = jwtService.generateToken(user);
         Optional<JwtService.JwtPayload> payload = jwtService.parseToken(token);
@@ -29,6 +30,14 @@ class JwtServiceTest {
         assertThat(payload.get().userId()).isEqualTo(userId);
         assertThat(payload.get().email()).isEqualTo("ana@gately.app");
         assertThat(payload.get().role()).isEqualTo(Role.ORGANIZER);
+        assertThat(payload.get().tokenVersion()).isEqualTo(3L);
+
+        String[] parts = token.split("\\.");
+        assertThat(parts).hasSize(3);
+        String headerJson = new String(java.util.Base64.getUrlDecoder().decode(parts[0]), java.nio.charset.StandardCharsets.UTF_8);
+        String claimsJson = new String(java.util.Base64.getUrlDecoder().decode(parts[1]), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(headerJson).contains("\"alg\":\"HS256\"");
+        assertThat(claimsJson).contains("\"jti\"").contains("\"ver\":3");
     }
 
     @Test

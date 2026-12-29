@@ -1,5 +1,6 @@
 package com.gately.api.application.dto.event;
 
+import com.gately.api.application.validation.SafeHttpUrl;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,6 +34,7 @@ public record UpdateEventRequest(
 
         @Schema(description = "URL da imagem de capa/banner")
         @Size(max = 500, message = "URL do banner deve ter no máximo 500 caracteres.")
+        @SafeHttpUrl
         String bannerUrl
 ) {
 }

@@ -4,6 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AlertCircle,
   Briefcase,
+  Check,
+  Eye,
+  EyeOff,
   Lock,
   LucideAngularModule,
   Mail,
@@ -15,6 +18,8 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { Role } from '../../core/models/api.models';
 import { ToastService } from '../../core/services/toast.service';
+
+const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
 
 @Component({
   selector: 'app-register',
@@ -69,6 +74,7 @@ import { ToastService } from '../../core/services/toast.service';
                 id="name"
                 type="text"
                 formControlName="name"
+                autocomplete="name"
                 placeholder="Ana Silva"
                 class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
@@ -86,6 +92,7 @@ import { ToastService } from '../../core/services/toast.service';
                 id="email"
                 type="email"
                 formControlName="email"
+                autocomplete="email"
                 placeholder="ana@exemplo.com"
                 class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
@@ -101,14 +108,43 @@ import { ToastService } from '../../core/services/toast.service';
               <lucide-icon [img]="LockIcon" [size]="17" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="password"
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="Mínimo 6 caracteres"
-                class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                autocomplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                class="w-full rounded-xl border border-slate-300 pl-10 pr-11 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
               />
+              <button
+                type="button"
+                (click)="showPassword.set(!showPassword())"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+              >
+                <lucide-icon [img]="showPassword() ? EyeOffIcon : EyeIcon" [size]="17" />
+              </button>
             </div>
+            <ul class="mt-2 grid grid-cols-2 gap-1 text-[11px]">
+              <li class="inline-flex items-center gap-1" [class]="hasMinLength() ? 'text-emerald-700 font-medium' : 'text-slate-500'">
+                <lucide-icon [img]="CheckIcon" [size]="12" />
+                8+ caracteres
+              </li>
+              <li class="inline-flex items-center gap-1" [class]="hasUppercase() ? 'text-emerald-700 font-medium' : 'text-slate-500'">
+                <lucide-icon [img]="CheckIcon" [size]="12" />
+                Letra maiúscula
+              </li>
+              <li class="inline-flex items-center gap-1" [class]="hasLowercase() ? 'text-emerald-700 font-medium' : 'text-slate-500'">
+                <lucide-icon [img]="CheckIcon" [size]="12" />
+                Letra minúscula
+              </li>
+              <li class="inline-flex items-center gap-1" [class]="hasDigit() ? 'text-emerald-700 font-medium' : 'text-slate-500'">
+                <lucide-icon [img]="CheckIcon" [size]="12" />
+                Ao menos 1 número
+              </li>
+            </ul>
             @if (form.controls.password.touched && form.controls.password.invalid) {
-              <p class="mt-1 text-xs text-rose-600">A senha deve ter no mínimo 6 caracteres.</p>
+              <p class="mt-1 text-xs text-rose-600">
+                A senha deve ter entre 8 e 72 caracteres, com maiúscula, minúscula e número.
+              </p>
             }
           </div>
 
@@ -142,6 +178,9 @@ export class RegisterComponent {
   readonly LockIcon = Lock;
   readonly UserPlusIcon = UserPlus;
   readonly AlertIcon = AlertCircle;
+  readonly EyeIcon = Eye;
+  readonly EyeOffIcon = EyeOff;
+  readonly CheckIcon = Check;
 
   readonly roleOptions: { value: Role; label: string; hint: string; icon: typeof User }[] = [
     { value: 'PARTICIPANT', label: 'Participante', hint: 'Inscrever-se e baixar QR', icon: User },
@@ -150,14 +189,39 @@ export class RegisterComponent {
   ];
 
   readonly submitting = signal(false);
+  readonly showPassword = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    password: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.maxLength(72),
+        Validators.pattern(STRONG_PASSWORD_PATTERN),
+      ],
+    ],
     role: ['PARTICIPANT' as Role, [Validators.required]],
   });
+
+  hasMinLength(): boolean {
+    return this.form.controls.password.value.length >= 8;
+  }
+
+  hasUppercase(): boolean {
+    return /[A-Z]/.test(this.form.controls.password.value);
+  }
+
+  hasLowercase(): boolean {
+    return /[a-z]/.test(this.form.controls.password.value);
+  }
+
+  hasDigit(): boolean {
+    return /\d/.test(this.form.controls.password.value);
+  }
 
   selectRole(role: Role): void {
     this.form.controls.role.setValue(role);

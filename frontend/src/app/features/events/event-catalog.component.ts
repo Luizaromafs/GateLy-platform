@@ -131,6 +131,7 @@ import { formatCurrencyBRL, formatDateTimeBR } from '../../core/utils/format.uti
                     [src]="event.bannerUrl"
                     [alt]="event.title"
                     loading="lazy"
+                    referrerpolicy="no-referrer"
                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                 } @else {

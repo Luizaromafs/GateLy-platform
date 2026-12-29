@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.Properties;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -84,5 +85,29 @@ class TicketEmailServiceTest {
         doThrow(new MailSendException("SMTP indisponível")).when(mailSender).send(any(MimeMessage.class));
 
         assertThatCode(() -> ticketEmailService.sendTicketEmail(event)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldSanitizeHeaderAndMaskEmail() throws Exception {
+        TicketIssuedEvent event = new TicketIssuedEvent(
+                UUID.randomUUID(),
+                "Ana O'Connor",
+                "ana.silva@gately.app",
+                "Summit\r\nBcc: evil@attacker.test",
+                "São Paulo",
+                Instant.now(),
+                "1º Lote",
+                "GTL-token-789"
+        );
+
+        MimeMessage mimeMessage = new MimeMessage(Session.getDefaultInstance(new Properties()));
+        when(qrCodeService.generatePng("GTL-token-789")).thenReturn(new byte[]{1, 2, 3});
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+
+        ticketEmailService.sendTicketEmail(event);
+
+        assertThat(mimeMessage.getSubject()).doesNotContain("\r").doesNotContain("\n");
+        assertThat(ticketEmailService.maskEmail("ana.silva@gately.app")).isEqualTo("a***@gately.app");
+        assertThat(ticketEmailService.maskEmail("a@b.com")).isEqualTo("***@b.com");
     }
 }

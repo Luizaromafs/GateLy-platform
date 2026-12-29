@@ -20,6 +20,16 @@ app:
     secret: ${JWT_SECRET}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS}
+  security:
+    open-api-enabled: ${APP_OPENAPI_ENABLED:false}
+  rate-limit:
+    trust-proxy-headers: ${APP_RATE_LIMIT_TRUST_PROXY_HEADERS:true}
+
+springdoc:
+  api-docs:
+    enabled: ${APP_OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_OPENAPI_ENABLED:false}
 
 logging:
   level:

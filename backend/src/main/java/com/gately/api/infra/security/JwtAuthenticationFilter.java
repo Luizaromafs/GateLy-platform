@@ -21,6 +21,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final int MAX_TOKEN_LENGTH = 4096;
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
@@ -44,10 +45,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(BEARER_PREFIX.length()).trim();
+        if (token.isEmpty() || token.length() > MAX_TOKEN_LENGTH) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
             jwtService.parseToken(token).ifPresent(payload -> {
                 try {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(payload.email());
+                    if (userDetails instanceof AuthenticatedUser authUser) {
+                        if (!authUser.getId().equals(payload.userId())
+                                || authUser.getTokenVersion() != payload.tokenVersion()) {
+                            SecurityContextHolder.clearContext();
+                            return;
+                        }
+                    }
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,

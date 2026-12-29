@@ -132,17 +132,17 @@ public class EventService {
         });
 
         if (search != null && !search.isBlank()) {
-            String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
+            String pattern = "%" + escapeLikePattern(search.trim().toLowerCase(Locale.ROOT)) + "%";
             specs.add((root, query, cb) -> cb.or(
-                    cb.like(cb.lower(root.get("title")), pattern),
-                    cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern),
-                    cb.like(cb.lower(root.get("location")), pattern)
+                    cb.like(cb.lower(root.get("title")), pattern, '\\'),
+                    cb.like(cb.lower(cb.coalesce(root.get("description"), "")), pattern, '\\'),
+                    cb.like(cb.lower(root.get("location")), pattern, '\\')
             ));
         }
 
         if (location != null && !location.isBlank()) {
-            String locationPattern = "%" + location.trim().toLowerCase(Locale.ROOT) + "%";
-            specs.add((root, query, cb) -> cb.like(cb.lower(root.get("location")), locationPattern));
+            String locationPattern = "%" + escapeLikePattern(location.trim().toLowerCase(Locale.ROOT)) + "%";
+            specs.add((root, query, cb) -> cb.like(cb.lower(root.get("location")), locationPattern, '\\'));
         }
 
         if (from != null) {
@@ -235,5 +235,12 @@ public class EventService {
         if (value == null) return null;
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    String escapeLikePattern(String value) {
+        return value
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }

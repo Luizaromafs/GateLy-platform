@@ -6,10 +6,14 @@ services:
     dockerContext: ./backend
     plan: free
     region: oregon
-    healthCheckPath: /v3/api-docs
+    healthCheckPath: /api/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      - key: APP_OPENAPI_ENABLED
+        value: "false"
+      - key: APP_RATE_LIMIT_TRUST_PROXY_HEADERS
+        value: "true"
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

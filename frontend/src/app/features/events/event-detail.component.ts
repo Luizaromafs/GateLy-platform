@@ -41,7 +41,7 @@ import { formatCurrencyBRL, formatDateTimeBR } from '../../core/utils/format.uti
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
           <div class="aspect-[21/9] bg-gradient-to-br from-indigo-600 to-violet-700 relative">
             @if (ev.bannerUrl) {
-              <img [src]="ev.bannerUrl" [alt]="ev.title" class="w-full h-full object-cover" />
+              <img [src]="ev.bannerUrl" [alt]="ev.title" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
             } @else {
               <div class="w-full h-full flex items-center justify-center text-white/80">
                 <lucide-icon [img]="TicketIcon" [size]="56" />

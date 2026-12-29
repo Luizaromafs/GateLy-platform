@@ -2,6 +2,7 @@ package com.gately.api.web.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gately.api.application.dto.auth.AuthResponse;
+import com.gately.api.application.dto.auth.ChangePasswordRequest;
 import com.gately.api.application.dto.auth.LoginRequest;
 import com.gately.api.application.dto.auth.RegisterRequest;
 import com.gately.api.application.dto.auth.UserSummaryResponse;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -159,8 +161,61 @@ class AuthControllerTest {
         mockMvc.perform(get("/api/auth/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-jwt"))
                 .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("Permissions-Policy", containsString("camera=()")))
                 .andExpect(jsonPath("$.id").value(userId.toString()))
                 .andExpect(jsonPath("$.email").value("ana@gately.app"))
                 .andExpect(jsonPath("$.role").value("ORGANIZER"));
+    }
+
+    @Test
+    void shouldRejectWeakPasswordOnRegister() throws Exception {
+        RegisterRequest weak = new RegisterRequest("Ana Silva", "ana@gately.app", "fraca1", Role.PARTICIPANT);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(weak)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details", hasItem(containsString("password:"))));
+    }
+
+    @Test
+    void shouldRejectRevokedJwtWhenTokenVersionDiffers() throws Exception {
+        UUID userId = UUID.randomUUID();
+        AuthenticatedUser principal = new AuthenticatedUser(userId, "Ana Silva", "ana@gately.app", "hash", Role.ORGANIZER, 2L);
+
+        when(jwtService.parseToken("stale-jwt"))
+                .thenReturn(Optional.of(new JwtService.JwtPayload(userId, "ana@gately.app", Role.ORGANIZER, 1L)));
+        when(userDetailsService.loadUserByUsername("ana@gately.app")).thenReturn(principal);
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer stale-jwt"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldLogoutAndChangePasswordWithValidBearerToken() throws Exception {
+        UUID userId = UUID.randomUUID();
+        AuthenticatedUser principal = new AuthenticatedUser(userId, "Ana Silva", "ana@gately.app", "hash", Role.ORGANIZER, 0L);
+        UserSummaryResponse summary = new UserSummaryResponse(userId, "Ana Silva", "ana@gately.app", Role.ORGANIZER, Instant.now());
+
+        when(jwtService.parseToken("active-jwt"))
+                .thenReturn(Optional.of(new JwtService.JwtPayload(userId, "ana@gately.app", Role.ORGANIZER, 0L)));
+        when(userDetailsService.loadUserByUsername("ana@gately.app")).thenReturn(principal);
+        when(authService.changePassword(any(UUID.class), any(ChangePasswordRequest.class)))
+                .thenReturn(new AuthResponse("rotated-jwt", summary));
+
+        mockMvc.perform(post("/api/auth/logout")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer active-jwt"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer active-jwt")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("Senha123", "NovaSenha456"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("rotated-jwt"));
     }
 }

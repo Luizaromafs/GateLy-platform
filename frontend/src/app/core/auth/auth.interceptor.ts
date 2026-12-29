@@ -27,10 +27,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && isApiRequest) {
         const isAuthEndpoint =
-          req.url.includes('/auth/login') || req.url.includes('/auth/register');
+          req.url.includes('/auth/login') ||
+          req.url.includes('/auth/register') ||
+          req.url.includes('/auth/logout');
 
         if (error.status === 401 && !isAuthEndpoint) {
-          authService.logout(false);
+          authService.logout(false, false);
           toast.warning('Sessão expirada', 'Faça login novamente para continuar.');
           void router.navigate(['/login'], {
             queryParams: { redirect: router.url },
@@ -40,6 +42,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             error.error?.message ||
             'Você não tem permissão para acessar ou executar esta ação.';
           toast.error('Acesso negado', message);
+        } else if (error.status === 429) {
+          const message =
+            error.error?.message ||
+            'Aguarde alguns segundos antes de tentar novamente.';
+          toast.warning('Muitas tentativas', message);
         }
       }
 

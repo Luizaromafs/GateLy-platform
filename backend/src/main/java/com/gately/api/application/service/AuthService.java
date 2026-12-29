@@ -1,9 +1,11 @@
 package com.gately.api.application.service;
 
 import com.gately.api.application.dto.auth.AuthResponse;
+import com.gately.api.application.dto.auth.ChangePasswordRequest;
 import com.gately.api.application.dto.auth.LoginRequest;
 import com.gately.api.application.dto.auth.RegisterRequest;
 import com.gately.api.application.dto.auth.UserSummaryResponse;
+import com.gately.api.domain.exception.BadRequestException;
 import com.gately.api.domain.exception.ConflictException;
 import com.gately.api.domain.exception.ResourceNotFoundException;
 import com.gately.api.domain.exception.UnauthorizedException;
@@ -82,6 +84,35 @@ public class AuthService {
 
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, UserSummaryResponse.from(user));
+    }
+
+    @Transactional
+    public void logout(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+        user.incrementTokenVersion();
+        userRepository.save(user);
+    }
+
+    @Transactional
+    public AuthResponse changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Senha atual incorreta.");
+        }
+
+        if (request.currentPassword().equals(request.newPassword())) {
+            throw new BadRequestException("A nova senha deve ser diferente da senha atual.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.incrementTokenVersion();
+
+        User saved = userRepository.saveAndFlush(user);
+        String token = jwtService.generateToken(saved);
+        return new AuthResponse(token, UserSummaryResponse.from(saved));
     }
 
     @Transactional(readOnly = true)

@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -80,6 +81,8 @@ public class RegistrationController {
     public ResponseEntity<byte[]> qrCode(@PathVariable UUID id) {
         byte[] pngBytes = registrationService.getRegistrationQrCode(id, SecurityUtils.currentUser());
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore().mustRevalidate())
+                .header(HttpHeaders.PRAGMA, "no-cache")
                 .contentType(MediaType.IMAGE_PNG)
                 .body(pngBytes);
     }
@@ -104,6 +107,8 @@ public class RegistrationController {
         byte[] pdfBytes = registrationService.getRegistrationCertificate(id, SecurityUtils.currentUser());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setCacheControl(CacheControl.noStore().mustRevalidate());
+        headers.setPragma("no-cache");
         headers.setContentDisposition(ContentDisposition.attachment()
                 .filename("certificado-gately-" + id + ".pdf")
                 .build());

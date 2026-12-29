@@ -56,16 +56,16 @@ public class TicketEmailService {
 
             helper.setFrom(mailProperties.from());
             helper.setTo(event.participantEmail());
-            helper.setSubject("Seu ingresso Gately: " + event.eventTitle());
+            helper.setSubject(sanitizeHeader("Seu ingresso Gately: " + event.eventTitle()));
             helper.setText(buildHtmlBody(event), true);
             helper.addAttachment("ingresso-gately.png", new ByteArrayResource(qrCodePng), "image/png");
 
             mailSender.send(message);
             log.info("E-mail de ingresso enviado de forma assíncrona para {} (inscrição={})",
-                    event.participantEmail(), event.registrationId());
+                    maskEmail(event.participantEmail()), event.registrationId());
         } catch (MailException | MessagingException ex) {
             log.warn("Não foi possível enviar o e-mail do ingresso para {} (inscrição={}): {}",
-                    event.participantEmail(), event.registrationId(), ex.getMessage());
+                    maskEmail(event.participantEmail()), event.registrationId(), ex.getMessage());
         }
     }
 
@@ -99,6 +99,19 @@ public class TicketEmailService {
                 .replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
+    String sanitizeHeader(String value) {
+        if (value == null) return "";
+        return value.replaceAll("[\\r\\n]+", " ").trim();
+    }
+
+    String maskEmail(String email) {
+        if (email == null || email.isBlank()) return "***";
+        int at = email.indexOf('@');
+        if (at <= 1) return "***" + (at >= 0 ? email.substring(at) : "");
+        return email.charAt(0) + "***" + email.substring(at);
     }
 }

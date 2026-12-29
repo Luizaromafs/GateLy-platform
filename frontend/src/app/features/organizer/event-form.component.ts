@@ -1,11 +1,62 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AlertCircle, ArrowLeft, Image, LucideAngularModule, Save } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { EventService } from '../../core/services/event.service';
 import { ToastService } from '../../core/services/toast.service';
 import { fromDateTimeLocalInput, toDateTimeLocalInput } from '../../core/utils/format.utils';
+
+function safeHttpUrlValidator(control: AbstractControl<string>): ValidationErrors | null {
+  const raw = (control.value ?? '').trim();
+  if (!raw) return null;
+  if (/[\s\u0000-\u001F]/.test(raw)) return { unsafeUrl: true };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return { unsafeUrl: true };
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { unsafeUrl: true };
+  }
+  if (parsed.username || parsed.password) {
+    return { unsafeUrl: true };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host === '[::1]'
+  ) {
+    return { unsafeUrl: true };
+  }
+
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    ) {
+      return { unsafeUrl: true };
+    }
+  }
+
+  return null;
+}
 
 @Component({
   selector: 'app-event-form',
@@ -103,9 +154,14 @@ import { fromDateTimeLocalInput, toDateTimeLocalInput } from '../../core/utils/f
                 class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none"
               />
             </div>
-            @if (form.controls.bannerUrl.value) {
+            @if (form.controls.bannerUrl.touched && form.controls.bannerUrl.hasError('unsafeUrl')) {
+              <p class="mt-1 text-xs text-rose-600">
+                Informe uma URL pública válida iniciando com http:// ou https:// (endereços locais ou privados não são permitidos).
+              </p>
+            }
+            @if (form.controls.bannerUrl.value && form.controls.bannerUrl.valid) {
               <div class="mt-3 aspect-[21/9] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                <img [src]="form.controls.bannerUrl.value" alt="Pré-visualização do banner" class="w-full h-full object-cover" />
+                <img [src]="form.controls.bannerUrl.value" alt="Pré-visualização do banner" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
               </div>
             }
           </div>
@@ -165,7 +221,7 @@ export class EventFormComponent implements OnInit {
     location: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(255)]],
     startsAt: ['', [Validators.required]],
     endsAt: ['', [Validators.required]],
-    bannerUrl: ['', [Validators.maxLength(500)]],
+    bannerUrl: ['', [Validators.maxLength(500), safeHttpUrlValidator]],
     description: ['', [Validators.maxLength(5000)]],
   });
 

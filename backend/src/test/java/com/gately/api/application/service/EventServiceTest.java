@@ -165,5 +165,7 @@ class EventServiceTest {
 
         when(eventRepository.findAccessibleForCheckIn(organizer.getId(), EventStatus.PUBLISHED)).thenReturn(List.of());
         assertThat(eventService.listAccessibleCheckInEvents(organizer.getId())).isEmpty();
+
+        assertThat(eventService.escapeLikePattern("100%_off\\deal")).isEqualTo("100\\%\\_off\\\\deal");
     }
 }

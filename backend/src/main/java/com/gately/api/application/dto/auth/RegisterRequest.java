@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Dados para criação de uma nova conta no Gately")
@@ -20,9 +21,13 @@ public record RegisterRequest(
         @Size(max = 255, message = "E-mail deve ter no máximo 255 caracteres.")
         String email,
 
-        @Schema(description = "Senha de acesso (mínimo 6 caracteres)", example = "SenhaForte123")
+        @Schema(description = "Senha de acesso (mínimo 8 caracteres, com maiúscula, minúscula e número)", example = "SenhaForte123")
         @NotBlank(message = "Senha é obrigatória.")
-        @Size(min = 6, max = 100, message = "Senha deve ter entre 6 e 100 caracteres.")
+        @Size(min = 8, max = 72, message = "Senha deve ter entre 8 e 72 caracteres.")
+        @Pattern(
+                regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+                message = "Senha deve conter ao menos uma letra maiúscula, uma minúscula e um número."
+        )
         String password,
 
         @Schema(description = "Perfil de acesso do usuário", example = "PARTICIPANT")

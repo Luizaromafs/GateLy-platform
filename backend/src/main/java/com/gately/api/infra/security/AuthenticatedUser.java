@@ -17,13 +17,19 @@ public final class AuthenticatedUser implements UserDetails {
     private final String email;
     private final String passwordHash;
     private final Role role;
+    private final long tokenVersion;
 
     public AuthenticatedUser(UUID id, String name, String email, String passwordHash, Role role) {
+        this(id, name, email, passwordHash, role, 0L);
+    }
+
+    public AuthenticatedUser(UUID id, String name, String email, String passwordHash, Role role, long tokenVersion) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.tokenVersion = tokenVersion;
     }
 
     public static AuthenticatedUser from(User user) {
@@ -32,7 +38,8 @@ public final class AuthenticatedUser implements UserDetails {
                 user.getName(),
                 user.getEmail(),
                 user.getPasswordHash(),
-                user.getRole()
+                user.getRole(),
+                user.getTokenVersion()
         );
     }
 
@@ -50,6 +57,10 @@ public final class AuthenticatedUser implements UserDetails {
 
     public Role getRole() {
         return role;
+    }
+
+    public long getTokenVersion() {
+        return tokenVersion;
     }
 
     @Override

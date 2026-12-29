@@ -1,10 +1,12 @@
 package com.gately.api.application.service;
 
 import com.gately.api.application.dto.auth.AuthResponse;
+import com.gately.api.application.dto.auth.ChangePasswordRequest;
 import com.gately.api.application.dto.auth.LoginRequest;
 import com.gately.api.application.dto.auth.RegisterRequest;
 import com.gately.api.application.dto.auth.UserSummaryResponse;
 import com.gately.api.domain.enums.Role;
+import com.gately.api.domain.exception.BadRequestException;
 import com.gately.api.domain.exception.ConflictException;
 import com.gately.api.domain.exception.ResourceNotFoundException;
 import com.gately.api.domain.exception.UnauthorizedException;
@@ -136,5 +138,49 @@ class AuthServiceTest {
         when(userRepository.findById(missingId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> authService.getProfile(missingId))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void shouldIncrementTokenVersionOnLogout() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("Ana Silva", "ana@gately.app", "hash", Role.PARTICIPANT);
+        user.setId(userId);
+        user.setTokenVersion(2L);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        authService.logout(userId);
+
+        assertThat(user.getTokenVersion()).isEqualTo(3L);
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void shouldChangePasswordValidateCurrentRejectSameAndRotateTokenVersion() {
+        UUID userId = UUID.randomUUID();
+        User user = new User("Ana Silva", "ana@gately.app", "$2a$12$oldHash", Role.ORGANIZER);
+        user.setId(userId);
+        user.setTokenVersion(1L);
+        user.setCreatedAt(Instant.now());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Wrong123", "$2a$12$oldHash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword(userId, new ChangePasswordRequest("Wrong123", "NewPass456")))
+                .isInstanceOf(UnauthorizedException.class);
+
+        when(passwordEncoder.matches("OldPass123", "$2a$12$oldHash")).thenReturn(true);
+        assertThatThrownBy(() -> authService.changePassword(userId, new ChangePasswordRequest("OldPass123", "OldPass123")))
+                .isInstanceOf(BadRequestException.class);
+
+        when(passwordEncoder.encode("NewPass456")).thenReturn("$2a$12$newHash");
+        when(userRepository.saveAndFlush(user)).thenReturn(user);
+        when(jwtService.generateToken(user)).thenReturn("rotated-jwt");
+
+        AuthResponse response = authService.changePassword(userId, new ChangePasswordRequest("OldPass123", "NewPass456"));
+
+        assertThat(user.getPasswordHash()).isEqualTo("$2a$12$newHash");
+        assertThat(user.getTokenVersion()).isEqualTo(2L);
+        assertThat(response.token()).isEqualTo("rotated-jwt");
     }
 }

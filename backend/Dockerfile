@@ -32,6 +32,6 @@ ENV SPRING_PROFILES_ACTIVE=prod \
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-    CMD wget -qO- "http://localhost:${PORT}/v3/api-docs" >/dev/null 2>&1 || exit 1
+    CMD wget -qO- "http://localhost:${PORT}/api/health" >/dev/null 2>&1 || exit 1
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

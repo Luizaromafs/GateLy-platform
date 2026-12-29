@@ -22,6 +22,7 @@ public class JwtService {
     public static final String CLAIM_EMAIL = "email";
     public static final String CLAIM_NAME = "name";
     public static final String CLAIM_ROLE = "role";
+    public static final String CLAIM_TOKEN_VERSION = "ver";
 
     private final JwtProperties properties;
     private final SecretKey signingKey;
@@ -40,14 +41,16 @@ public class JwtService {
         Instant expiration = now.plusMillis(properties.expirationMs());
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .issuer(properties.issuer())
                 .subject(user.getId().toString())
                 .claim(CLAIM_EMAIL, user.getEmail())
                 .claim(CLAIM_NAME, user.getName())
                 .claim(CLAIM_ROLE, user.getRole().name())
+                .claim(CLAIM_TOKEN_VERSION, user.getTokenVersion())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiration))
-                .signWith(signingKey)
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -66,18 +69,22 @@ public class JwtService {
             UUID userId = UUID.fromString(claims.getSubject());
             String email = claims.get(CLAIM_EMAIL, String.class);
             String roleValue = claims.get(CLAIM_ROLE, String.class);
+            Number versionClaim = claims.get(CLAIM_TOKEN_VERSION, Number.class);
 
-            if (email == null || roleValue == null) {
+            if (email == null || roleValue == null || versionClaim == null || versionClaim.longValue() < 0) {
                 return Optional.empty();
             }
 
             Role role = Role.valueOf(roleValue);
-            return Optional.of(new JwtPayload(userId, email, role));
+            return Optional.of(new JwtPayload(userId, email, role, versionClaim.longValue()));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }
     }
 
-    public record JwtPayload(UUID userId, String email, Role role) {
+    public record JwtPayload(UUID userId, String email, Role role, long tokenVersion) {
+        public JwtPayload(UUID userId, String email, Role role) {
+            this(userId, email, role, 0L);
+        }
     }
 }
